@@ -1,0 +1,15 @@
+[
+  {
+    "id": "30255fda-ecdb-5352-a9bc-499a608ba2d5",
+    "title": "Privileged Access Management Policy",
+    "category": "access_control",
+    "version": 1,
+    "is_active": true,
+    "mitre_techniques": [
+      "T1078",
+      "T1098",
+      "T1136.003"
+    ],
+    "content": "Scope: This policy governs accounts flagged `is_privileged` in the user\ndirectory and any permission grant, credential creation, or authentication\nevent associated with them.\n\nBaseline expectations: Privileged accounts are expected to authenticate\nfrom their established normal locations and login hours\n(`ActorContext.normal_locations`/`normal_login_hours`) more consistently\nthan non-privileged accounts \u2014 deviation from baseline for a privileged\naccount is treated as higher risk than the identical deviation for a\nnon-privileged one, all else equal, because the blast radius of a\ncompromised privileged credential is larger.\n\nPermission grants: Any grant of administrator-equivalent access must\noriginate from a request by an identity already holding equivalent access,\nduring business hours, and is expected to be a deliberate, individually\njustifiable action rather than a routine, high-frequency occurrence. A\nprivileged-access grant that does not fit this shape is handled under the\nPrivilege Escalation & Unauthorized Credential Creation Response playbook.\n\nCredential lifecycle: New credentials (access keys, service account keys)\ncreated for a privileged identity by a *different* identity are treated as\na priority investigation, not routine administration, regardless of stated\njustification, until confirmed.\n\nAudit logging: Audit logging covering privileged-account activity is\nnever to be disabled or modified outside a documented, pre-approved\nmaintenance window. Any such action is handled under the Audit Log\nTampering Response playbook and treated as high severity unconditionally.\n\nReview cadence: This policy's applicability list (which accounts are\nflagged `is_privileged`) is reviewed whenever the user directory changes;\nthis document itself is reviewed at each major version of the platform's\nrisk-scoring rules, since the weighting given to \"privileged account\ninvolved\" as a risk factor is one of this policy's downstream consumers."
+  }
+]

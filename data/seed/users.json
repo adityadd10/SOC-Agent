@@ -1,0 +1,152 @@
+[
+  {
+    "id": "AIDA1J2ALVAREZ",
+    "username": "j.alvarez",
+    "department": "Finance",
+    "is_privileged": false,
+    "normal_locations": [
+      "us-east-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA2M3CHEN",
+    "username": "m.chen",
+    "department": "Engineering",
+    "is_privileged": false,
+    "normal_locations": [
+      "us-west-2"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA3S4PATEL",
+    "username": "s.patel",
+    "department": "Engineering",
+    "is_privileged": true,
+    "normal_locations": [
+      "us-east-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA4K5NGUYEN",
+    "username": "k.nguyen",
+    "department": "IT",
+    "is_privileged": true,
+    "normal_locations": [
+      "us-east-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA5R6OCONNOR",
+    "username": "r.oconnor",
+    "department": "Sales",
+    "is_privileged": false,
+    "normal_locations": [
+      "eu-west-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA6A7DUBOIS",
+    "username": "a.dubois",
+    "department": "Sales",
+    "is_privileged": false,
+    "normal_locations": [
+      "eu-west-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA7T8YAMAMOTO",
+    "username": "t.yamamoto",
+    "department": "Engineering",
+    "is_privileged": false,
+    "normal_locations": [
+      "ap-northeast-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA8L9MUELLER",
+    "username": "l.mueller",
+    "department": "Security",
+    "is_privileged": true,
+    "normal_locations": [
+      "eu-central-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA9D1KIM",
+    "username": "d.kim",
+    "department": "Finance",
+    "is_privileged": false,
+    "normal_locations": [
+      "us-east-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  },
+  {
+    "id": "AIDA1C2SILVA",
+    "username": "c.silva",
+    "department": "IT",
+    "is_privileged": false,
+    "normal_locations": [
+      "sa-east-1"
+    ],
+    "normal_login_hours": {
+      "start_hour_utc": 8,
+      "end_hour_utc": 18,
+      "timezone": "UTC"
+    },
+    "manager_id": null
+  }
+]

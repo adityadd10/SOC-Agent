@@ -1,0 +1,138 @@
+[
+  {
+    "id": "T1078",
+    "name": "Valid Accounts",
+    "tactics": [
+      "Defense Evasion",
+      "Persistence",
+      "Privilege Escalation",
+      "Initial Access"
+    ],
+    "description": "Adversaries obtain and abuse credentials of existing accounts to gain access, bypass controls, and maintain persistence."
+  },
+  {
+    "id": "T1078.004",
+    "name": "Valid Accounts: Cloud Accounts",
+    "tactics": [
+      "Defense Evasion",
+      "Persistence",
+      "Privilege Escalation",
+      "Initial Access"
+    ],
+    "description": "Adversaries obtain and abuse credentials of a cloud account as a means of gaining Initial Access, Persistence, Privilege Escalation, or Defense Evasion."
+  },
+  {
+    "id": "T1110",
+    "name": "Brute Force",
+    "tactics": [
+      "Credential Access"
+    ],
+    "description": "Adversaries employ brute force methods to gain account access when passwords are unknown or when password hashes are obtained."
+  },
+  {
+    "id": "T1110.001",
+    "name": "Brute Force: Password Guessing",
+    "tactics": [
+      "Credential Access"
+    ],
+    "description": "Adversaries systematically guess account passwords without prior knowledge, using iterative password-testing against an authentication service."
+  },
+  {
+    "id": "T1098",
+    "name": "Account Manipulation",
+    "tactics": [
+      "Persistence",
+      "Privilege Escalation"
+    ],
+    "description": "Adversaries manipulate accounts to maintain and/or elevate access, such as by modifying credentials or permission groups."
+  },
+  {
+    "id": "T1098.001",
+    "name": "Account Manipulation: Additional Cloud Credentials",
+    "tactics": [
+      "Persistence",
+      "Privilege Escalation"
+    ],
+    "description": "Adversaries add adversary-controlled credentials to a cloud account to maintain persistent access."
+  },
+  {
+    "id": "T1136.001",
+    "name": "Create Account: Local Account",
+    "tactics": [
+      "Persistence"
+    ],
+    "description": "Adversaries create a local account to maintain access to an individual system, without needing to deploy a persistent remote access tool."
+  },
+  {
+    "id": "T1136.003",
+    "name": "Create Account: Cloud Account",
+    "tactics": [
+      "Persistence"
+    ],
+    "description": "Adversaries create a cloud account to maintain access to victim systems, potentially with limited permissions to avoid detection."
+  },
+  {
+    "id": "T1059",
+    "name": "Command and Scripting Interpreter",
+    "tactics": [
+      "Execution"
+    ],
+    "description": "Adversaries abuse command and script interpreters to execute commands, scripts, or binaries."
+  },
+  {
+    "id": "T1059.001",
+    "name": "Command and Scripting Interpreter: PowerShell",
+    "tactics": [
+      "Execution"
+    ],
+    "description": "Adversaries abuse PowerShell commands and scripts for execution, leveraging its system administration and remote-execution capabilities."
+  },
+  {
+    "id": "T1071",
+    "name": "Application Layer Protocol",
+    "tactics": [
+      "Command and Control"
+    ],
+    "description": "Adversaries communicate using OSI application layer protocols to avoid detection by blending in with existing traffic."
+  },
+  {
+    "id": "T1071.004",
+    "name": "Application Layer Protocol: DNS",
+    "tactics": [
+      "Command and Control"
+    ],
+    "description": "Adversaries communicate using the DNS protocol to avoid detection by disguising commands and data as legitimate DNS traffic."
+  },
+  {
+    "id": "T1105",
+    "name": "Ingress Tool Transfer",
+    "tactics": [
+      "Command and Control"
+    ],
+    "description": "Adversaries transfer tools or other files from an external system into a compromised environment, via a C2 channel or an alternate protocol."
+  },
+  {
+    "id": "T1562.008",
+    "name": "Impair Defenses: Disable or Modify Cloud Logs",
+    "tactics": [
+      "Defense Evasion"
+    ],
+    "description": "Adversaries disable or modify cloud logging capabilities and integrations to limit what data is collected on their activities and avoid detection."
+  },
+  {
+    "id": "T1070.001",
+    "name": "Indicator Removal: Clear Windows Event Logs",
+    "tactics": [
+      "Defense Evasion"
+    ],
+    "description": "Adversaries clear Windows Event Logs to hide the activity of an intrusion, deleting them entirely rather than editing individual entries."
+  },
+  {
+    "id": "T1070.002",
+    "name": "Indicator Removal: Clear Linux or Mac System Logs",
+    "tactics": [
+      "Defense Evasion"
+    ],
+    "description": "Adversaries clear system logs (e.g. syslog, auditd) to hide evidence of an intrusion on Linux or macOS hosts."
+  }
+]

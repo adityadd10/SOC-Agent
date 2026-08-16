@@ -1,0 +1,68 @@
+[
+  {
+    "id": "30d5a906-3fe7-5451-a913-17bd7aad8194",
+    "title": "Brute Force / Password Guessing Response",
+    "category": "credential_access",
+    "version": 1,
+    "is_active": true,
+    "mitre_techniques": [
+      "T1110",
+      "T1110.001"
+    ],
+    "content": "Purpose: Respond to repeated failed authentication attempts against a single\naccount, consistent with password guessing or credential stuffing (MITRE\nT1110, Brute Force; T1110.001, Password Guessing).\n\nDetection criteria: Multiple `logon_failed` / `console_login_failed` /\n`auth_failed` events for the same account within a short window (minutes,\nnot hours), from one source IP or a small rotating set. A single failed\nlogin is not this scenario \u2014 the repetition across several events is the\nsignal, which is why this pattern is intended to be caught by the\nCorrelation Agent looking across events, not by any single event's own\nseverity.\n\nInvestigation steps:\n1. Confirm the failure count and window: how many attempts, over how long,\n   from how many distinct source IPs.\n2. Check whether any attempt in the burst eventually succeeded \u2014 a\n   successful login immediately following a failure burst against the same\n   account is materially higher risk than a burst that never succeeds.\n3. Cross-reference the source IP(s) against threat intelligence\n   (`threat_intel.ip_reputation` in the event's context). A known-malicious\n   or unknown-reputation IP raises confidence this is not a legitimate user\n   who mistyped a password.\n4. Check the account's normal login hours and locations\n   (`ActorContext.normal_login_hours`/`normal_locations`) \u2014 an attempt\n   outside both is a second independent signal.\n\nContainment actions:\n- If any attempt succeeded: treat as a confirmed compromise, not a brute\n  force attempt \u2014 force a credential reset and session invalidation for the\n  account immediately, and escalate regardless of any other signal.\n- If all attempts failed and the source is known-malicious: block the\n  source IP(s) at the perimeter and rate-limit or temporarily lock the\n  targeted account.\n- If all attempts failed and the source reputation is unknown, and the\n  account is not privileged: log and monitor; do not lock the account\n  purely on unconfirmed reputation, since that itself is a denial-of-service\n  vector against legitimate users.\n\nEscalation criteria: Any successful login following a failure burst;\nany burst targeting a privileged account (`ActorContext.is_privileged`);\nany burst exceeding 10 attempts against a single account."
+  },
+  {
+    "id": "14d45df6-95ea-50b2-83c7-df8c1eec95d1",
+    "title": "Compromised Account / Impossible Travel Response",
+    "category": "initial_access",
+    "version": 1,
+    "is_active": true,
+    "mitre_techniques": [
+      "T1078",
+      "T1078.004"
+    ],
+    "content": "Purpose: Respond to a successful authentication from a location and/or time\ninconsistent with an account's established baseline (MITRE T1078, Valid\nAccounts; T1078.004, Cloud Accounts).\n\nDetection criteria: A successful login whose `geo.is_anomalous_location` is\ntrue relative to the account's `normal_locations`, especially combined with\n`geo.distance_from_normal_km` large enough that legitimate travel in the\nelapsed time is implausible (the \"impossible travel\" name), or a login\noutside the account's `normal_login_hours`.\n\nInvestigation steps:\n1. Establish the elapsed time since the account's last-known-good location\n   and compare against the distance implied by `geo.distance_from_normal_km`\n   \u2014 a login from a `country` several thousand kilometers away within\n   minutes of a login from home is not explainable by travel.\n2. Check `threat_intel.ip_reputation` for the login's source IP.\n3. Check whether the account is privileged (`ActorContext.is_privileged`)\n   and which asset/environment the session subsequently touched\n   (`AssetContext.criticality`/`environment`) \u2014 a compromised privileged\n   account touching a `tier0` production asset is the most severe version\n   of this scenario.\n4. Check for any subsequent account-manipulation activity from the same\n   session (new credentials created, permissions granted) \u2014 this scenario\n   is frequently the first step of a longer intrusion, not the whole story.\n\nContainment actions:\n- Force session invalidation and a credential reset for the account.\n- If MFA is not already required for this account, require it before the\n  account is allowed to authenticate again.\n- If a privileged account, review and, if necessary, revoke any\n  permission/credential changes made during the anomalous session before\n  the account is un-suspended.\n\nEscalation criteria: Any anomalous login by a privileged account; any\nanomalous login followed by account-manipulation activity; any anomalous\nlogin whose source IP is independently known-malicious."
+  },
+  {
+    "id": "e1a921d0-0b1a-5061-9c8a-051dbd7d2590",
+    "title": "Privilege Escalation & Unauthorized Credential Creation Response",
+    "category": "privilege_escalation",
+    "version": 1,
+    "is_active": true,
+    "mitre_techniques": [
+      "T1098",
+      "T1098.001",
+      "T1136.001",
+      "T1136.003"
+    ],
+    "content": "Purpose: Respond to an identity being granted broader permissions than its\nnormal baseline, or a new credential/account being created for persistence\n(MITRE T1098, Account Manipulation; T1098.001, Additional Cloud Credentials;\nT1136.001, Create Account: Local Account; T1136.003, Create Account: Cloud\nAccount).\n\nDetection criteria: A policy/role grant, group membership change, or new\naccess key/local account creation where the *target* of the change is not\nthe identity that *requested* it, or where the grant is unusually broad\n(e.g. an administrator-equivalent policy) relative to the requester's normal\nscope.\n\nInvestigation steps:\n1. Identify the requesting identity and the target identity/account \u2014 are\n   they the same? A self-service, narrowly-scoped grant is routine; a grant\n   to a *different* identity, or a broad grant, is not.\n2. Check whether the requesting identity is itself privileged and whether\n   this kind of grant is within its normal job function\n   (`ActorContext.department`).\n3. For new credentials/accounts: check whether the newly created identity\n   has been used yet, and if so, what it has touched.\n4. Check timing \u2014 permission grants and account creation outside business\n   hours, or immediately following an anomalous login (see the impossible\n   travel playbook), materially raise confidence this is malicious escalation\n   rather than routine administration.\n\nContainment actions:\n- If the grant/creation is confirmed unauthorized: revoke the grant or\n  disable the newly created account/credential immediately.\n- Audit everything the affected permissions/credential touched between\n  creation and revocation.\n- Reset credentials for the requesting identity if its own account is\n  suspected compromised (see the impossible travel and brute force\n  playbooks).\n\nEscalation criteria: Any administrator-equivalent grant to a non-administrator\nidentity; any new credential/account whose creator cannot be confirmed as\nlegitimate; any escalation immediately following a brute-force or\nimpossible-travel event against the same identity."
+  },
+  {
+    "id": "459e987f-0878-50bc-b274-7609e77463f8",
+    "title": "Audit Log Tampering Response",
+    "category": "defense_evasion",
+    "version": 1,
+    "is_active": true,
+    "mitre_techniques": [
+      "T1562.008",
+      "T1070.001",
+      "T1070.002"
+    ],
+    "content": "Purpose: Respond to an attempt to disable or clear audit logging \u2014 cloud\naudit trails, Windows Security event logs, or Linux syslog/auditd (MITRE\nT1562.008, Impair Defenses: Disable or Modify Cloud Logs; T1070.001,\nIndicator Removal: Clear Windows Event Logs; T1070.002, Indicator Removal:\nClear Linux or Mac System Logs).\n\nDetection criteria: Any event of this shape is treated as high severity by\nrule, unconditionally, regardless of who performed it or the stated\njustification \u2014 there is no legitimate routine reason to disable audit\nlogging outside a scheduled, pre-approved maintenance window. This is the\none scenario in this catalog where the *class* of event, not surrounding\ncontext, is the entire signal.\n\nInvestigation steps:\n1. Confirm whether the action falls within a documented, pre-approved\n   maintenance window. If not, treat as intentional evidence destruction\n   until proven otherwise.\n2. Identify everything else the same identity/session did immediately\n   before and after the logging change \u2014 an attacker disabling logging\n   right before or after other suspicious activity is the expected pattern,\n   not a coincidence.\n3. Re-enable logging immediately if it is still disabled.\n4. Determine the gap window (when logging was disabled to when it was\n   re-enabled or discovered) and treat that window's absence of telemetry\n   itself as a finding \u2014 the absence of logged activity during the gap is\n   not evidence nothing happened.\n\nContainment actions:\n- Re-enable audit logging immediately.\n- Suspend the identity/credential that performed the action pending\n  investigation, unless it is confirmed to be legitimate scheduled\n  maintenance.\n- Preserve any available out-of-band telemetry (network logs, cloud\n  provider control-plane logs from a separate account) covering the gap\n  window, since the primary log source cannot be trusted for that period.\n\nEscalation criteria: Always escalate. This playbook has no \"routine, no\nescalation needed\" outcome outside a confirmed, pre-approved maintenance\nwindow."
+  },
+  {
+    "id": "ba220a29-e9c8-5529-b644-aa8e0764009f",
+    "title": "Malicious Process Execution & C2 Communication Response",
+    "category": "execution",
+    "version": 1,
+    "is_active": true,
+    "mitre_techniques": [
+      "T1059",
+      "T1059.001",
+      "T1071",
+      "T1071.004",
+      "T1105"
+    ],
+    "content": "Purpose: Respond to a suspicious scripting-interpreter process execution or\noutbound network communication shaped like command-and-control traffic\n(MITRE T1059, Command and Scripting Interpreter; T1059.001, PowerShell;\nT1071, Application Layer Protocol; T1071.004, DNS; T1105, Ingress Tool\nTransfer).\n\nDetection criteria: A process execution with an encoded, obfuscated, or\notherwise non-standard command line (e.g. a base64-encoded PowerShell\npayload, `certutil` used to fetch a remote file), or a firewall/DNS event\nwhose destination matches known C2 infrastructure or exhibits C2-like\ncharacteristics (an unusual query type, a connection to a non-standard port\non an otherwise-unremarkable host).\n\nInvestigation steps:\n1. For process execution: decode/inspect the command line if possible.\n   Determine the parent process \u2014 a scripting interpreter launched by an\n   unexpected parent (e.g. an office application, a browser) is a stronger\n   signal than one launched interactively by a known administrator.\n2. For network activity: check `threat_intel.ip_reputation` /\n   `known_malicious` for the destination. A `malicious` verdict combined\n   with an unusual port or protocol is high-confidence C2.\n3. Identify the host and the logged-in user at the time of the event\n   (`AssetContext`, `ActorContext`) \u2014 is this a workstation or a server, and\n   does its normal role plausibly explain this traffic?\n4. Look for a temporal link between the process execution and the network\n   activity \u2014 a suspicious process launch followed shortly by a connection\n   to a known-bad destination from the same host is the canonical\n   execution-then-C2 chain this playbook exists for.\n\nContainment actions:\n- Isolate the affected host from the network pending investigation.\n- Block the destination IP/domain at the perimeter if not already blocked.\n- Capture the running process and any dropped files for analysis before\n  remediation, rather than terminating first and losing that evidence.\n- Re-image or fully remediate the host once analysis is complete \u2014 do not\n  assume killing the process alone is sufficient.\n\nEscalation criteria: Any confirmed connection to known-malicious\ninfrastructure; any encoded/obfuscated command line on a server (as opposed\nto a workstation); any case where the execution-then-C2 chain is confirmed."
+  }
+]

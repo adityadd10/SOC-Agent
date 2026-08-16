@@ -1,0 +1,270 @@
+# SOC Intelligence Platform — infrastructure + application stack
+#
+# M8 (infra): the 5 stateful infra services + the Kafka topic-init job.
+# M9 (application): backend-api — the FastAPI skeleton (Context Engine, Memory
+# Manager, Orchestrator, Validation all live inside this one container per
+# docs/architecture/02-folder-structure.md §1's modular-monolith decision).
+# M17 (application): normalization-worker — long-lived consumer, raw.* ->
+# normalized.events (docs/architecture/07-kafka-api-contract.md §1). The
+# generator (M12-M15) stays a manually-invoked CLI, not a service here — it
+# produces a bounded batch and exits, unlike this worker which runs forever.
+#
+# Credentials below use dev-only defaults via ${VAR:-default} so `docker compose up`
+# works immediately after cloning with no setup. Never reuse these values outside
+# local development. Full secret management (incl. the Anthropic API key) is M11.
+
+networks:
+  soc-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  kafka_data:
+  qdrant_data:
+  neo4j_data:
+  neo4j_logs:
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — system of record (docs/architecture/04-postgres-schema.md)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: soc-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-soc_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soc_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-soc_platform}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-soc_admin} -d ${POSTGRES_DB:-soc_platform}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [soc-net]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Redis — cache + pub/sub fan-out for live dashboard updates
+  # (docs/architecture/07-kafka-api-contract.md §2 — deliberately NOT Kafka)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: soc-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks: [soc-net]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Kafka — KRaft mode, single broker (docs/architecture/07-kafka-api-contract.md §1)
+  # No Zookeeper: KRaft removes that dependency, which is the main complexity
+  # cost of running Kafka at all — see docs/architecture/01-system-architecture.md
+  # §3 Layer 2 for the full Kafka-vs-alternatives reasoning.
+  # ---------------------------------------------------------------------------
+  kafka:
+    # Official Apache Kafka image (not Bitnami — Bitnami retired per-version tags
+    # like 3.7 behind a paywall in 2025, leaving only "latest" on the free tier,
+    # which isn't a reproducible pin for a project meant to be cloned and run
+    # predictably). Env var convention here is KAFKA_<PROPERTY_NAME>, one-to-one
+    # with server.properties keys — confirmed against the image's own
+    # /etc/kafka/docker/configure script, not guessed.
+    image: apache/kafka:3.7.0
+    container_name: soc-kafka
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    environment:
+      CLUSTER_ID: "Nk8UhAxWSXm2XKPs1S9DdA"
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"  # explicit topic creation only — see kafka-init
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+    volumes:
+      - kafka_data:/tmp/kraft-combined-logs
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+    networks: [soc-net]
+    restart: unless-stopped
+
+  # One-shot job: creates the topic map from docs/architecture/07-kafka-api-contract.md §1.
+  # Runs to completion and exits — not a long-lived service.
+  kafka-init:
+    image: apache/kafka:3.7.0
+    container_name: soc-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ./kafka/create-topics.sh:/create-topics.sh:ro
+    entrypoint: ["/bin/bash", "/create-topics.sh"]
+    networks: [soc-net]
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # Qdrant — vector search (docs/architecture/06-qdrant-design.md)
+  # ---------------------------------------------------------------------------
+  qdrant:
+    image: qdrant/qdrant:v1.11.0
+    container_name: soc-qdrant
+    ports:
+      - "${QDRANT_HTTP_PORT:-6333}:6333"
+      - "${QDRANT_GRPC_PORT:-6334}:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      # qdrant/qdrant's image has neither curl nor wget (minimal image, verified by
+      # inspection). It does have bash, whose /dev/tcp is dependency-free — but
+      # CMD-SHELL always runs via /bin/sh, which on this image is dash and does NOT
+      # support /dev/tcp (also verified, not assumed) — so bash must be invoked
+      # explicitly via CMD rather than CMD-SHELL.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/6333 && echo -e 'GET /healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [soc-net]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Neo4j — knowledge graph (docs/architecture/05-neo4j-schema.md)
+  # ---------------------------------------------------------------------------
+  neo4j:
+    image: neo4j:5-community
+    container_name: soc-neo4j
+    environment:
+      NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-soc_dev_password}"
+      NEO4J_PLUGINS: '["apoc"]'  # APOC needed for the multi-hop traversal queries in M5 §5
+    ports:
+      - "${NEO4J_HTTP_PORT:-7474}:7474"   # browser UI
+      - "${NEO4J_BOLT_PORT:-7687}:7687"   # driver protocol
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks: [soc-net]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Backend API — FastAPI skeleton (Module M9). Context Engine, Memory Manager,
+  # LangGraph Orchestrator, and Validation all live inside this container as
+  # internal modules once built (docs/architecture/02-folder-structure.md §1).
+  # ---------------------------------------------------------------------------
+  backend-api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: soc-backend-api
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-soc_admin}:${POSTGRES_PASSWORD:-soc_dev_password}@postgres:5432/${POSTGRES_DB:-soc_platform}"
+      REDIS_URL: "redis://redis:6379/0"
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+      API_KEY: "${API_KEY:-dev-local-api-key}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      QDRANT_URL: "http://qdrant:6333"
+      NEO4J_URI: "bolt://neo4j:7687"
+      NEO4J_USER: "${NEO4J_USER:-neo4j}"
+      NEO4J_PASSWORD: "${NEO4J_PASSWORD:-soc_dev_password}"
+      # Gemma via Google AI Studio (Module M24 onward). Unset/blank is fine —
+      # nothing reads this until agents exist; the stack boots the same either way.
+      GOOGLE_API_KEY: "${GOOGLE_API_KEY:-}"
+      GEMMA_MODEL: "${GEMMA_MODEL:-gemma-3-27b-it}"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # python:3.12-slim has no curl/wget either — same lesson as Qdrant's
+      # healthcheck (§ above): use what's actually in the image.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [soc-net]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Normalization worker — Module M17. Same image as backend-api, CMD
+  # overridden (docs/architecture/02-folder-structure.md §1's "one image,
+  # multiple entrypoints"). Long-lived: consumes all 8 raw.* topics
+  # (`normalization-group`) and produces normalized.events / normalization.dlq.
+  # ---------------------------------------------------------------------------
+  normalization-worker:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: soc-normalization-worker
+    command: ["python", "-m", "soc_platform.interfaces.workers.normalization_main"]
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-soc_admin}:${POSTGRES_PASSWORD:-soc_dev_password}@postgres:5432/${POSTGRES_DB:-soc_platform}"
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    networks: [soc-net]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Frontend — React + TS + Tailwind dashboard skeleton (Module M10). Dev server
+  # in v1 (docs/architecture/01-system-architecture.md §5); a static build
+  # behind nginx is a v2 production-hardening step.
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: soc-frontend
+    environment:
+      # Browser-reachable URL, NOT the Docker-internal service name — the
+      # *browser*, not this container, resolves this address
+      # (frontend/src/shared/api/client.ts).
+      VITE_API_BASE_URL: "http://localhost:${BACKEND_PORT:-8000}"
+      VITE_API_KEY: "${API_KEY:-dev-local-api-key}"
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      backend-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5173', r => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks: [soc-net]
+    restart: unless-stopped

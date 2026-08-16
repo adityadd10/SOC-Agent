@@ -1,0 +1,229 @@
+[
+  {
+    "id": "111122223333",
+    "name": "AWS Account 111122223333 (prod)",
+    "criticality": "tier0",
+    "owner": "platform-engineering",
+    "environment": "production",
+    "tags": [
+      "platform:aws",
+      "account_type:prod"
+    ]
+  },
+  {
+    "id": "444455556666",
+    "name": "AWS Account 444455556666 (staging)",
+    "criticality": "tier2",
+    "owner": "platform-engineering",
+    "environment": "staging",
+    "tags": [
+      "platform:aws",
+      "account_type:staging"
+    ]
+  },
+  {
+    "id": "777788889999",
+    "name": "AWS Account 777788889999 (dev)",
+    "criticality": "tier3",
+    "owner": "platform-engineering",
+    "environment": "development",
+    "tags": [
+      "platform:aws",
+      "account_type:dev"
+    ]
+  },
+  {
+    "id": "8f14e45f-ceea-4b19-8b4a-1a2b3c4d5e6f",
+    "name": "Azure Subscription 8f14e45f-ceea-4b19-8b4a-1a2b3c4d5e6f (prod)",
+    "criticality": "tier0",
+    "owner": "platform-engineering",
+    "environment": "production",
+    "tags": [
+      "platform:azure",
+      "account_type:prod"
+    ]
+  },
+  {
+    "id": "2b3c4d5e-6f7a-4b19-8b4a-8f14e45fceea",
+    "name": "Azure Subscription 2b3c4d5e-6f7a-4b19-8b4a-8f14e45fceea (staging)",
+    "criticality": "tier2",
+    "owner": "platform-engineering",
+    "environment": "staging",
+    "tags": [
+      "platform:azure",
+      "account_type:staging"
+    ]
+  },
+  {
+    "id": "soc-platform-prod",
+    "name": "GCP Project soc-platform-prod (prod)",
+    "criticality": "tier0",
+    "owner": "platform-engineering",
+    "environment": "production",
+    "tags": [
+      "platform:gcp",
+      "account_type:prod"
+    ]
+  },
+  {
+    "id": "soc-platform-staging",
+    "name": "GCP Project soc-platform-staging (staging)",
+    "criticality": "tier2",
+    "owner": "platform-engineering",
+    "environment": "staging",
+    "tags": [
+      "platform:gcp",
+      "account_type:staging"
+    ]
+  },
+  {
+    "id": "prod-web-01.corp.local",
+    "name": "Prod Web 01",
+    "criticality": "tier1",
+    "owner": "platform-engineering",
+    "environment": "production",
+    "tags": [
+      "asset_type:server"
+    ]
+  },
+  {
+    "id": "prod-db-01.corp.local",
+    "name": "Prod Db 01",
+    "criticality": "tier0",
+    "owner": "platform-engineering",
+    "environment": "production",
+    "tags": [
+      "asset_type:server"
+    ]
+  },
+  {
+    "id": "prod-app-02.corp.local",
+    "name": "Prod App 02",
+    "criticality": "tier1",
+    "owner": "platform-engineering",
+    "environment": "production",
+    "tags": [
+      "asset_type:server"
+    ]
+  },
+  {
+    "id": "staging-web-01.corp.local",
+    "name": "Staging Web 01",
+    "criticality": "tier3",
+    "owner": "platform-engineering",
+    "environment": "staging",
+    "tags": [
+      "asset_type:server"
+    ]
+  },
+  {
+    "id": "FIN-JALVAREZ.corp.local",
+    "name": "Workstation \u2014 j.alvarez",
+    "criticality": "tier3",
+    "owner": "Finance",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:Finance"
+    ]
+  },
+  {
+    "id": "ENG-MCHEN.corp.local",
+    "name": "Workstation \u2014 m.chen",
+    "criticality": "tier3",
+    "owner": "Engineering",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:Engineering"
+    ]
+  },
+  {
+    "id": "ENG-SPATEL.corp.local",
+    "name": "Workstation \u2014 s.patel",
+    "criticality": "tier2",
+    "owner": "Engineering",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:Engineering"
+    ]
+  },
+  {
+    "id": "IT-KNGUYEN.corp.local",
+    "name": "Workstation \u2014 k.nguyen",
+    "criticality": "tier2",
+    "owner": "IT",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:IT"
+    ]
+  },
+  {
+    "id": "SAL-ROCONNOR.corp.local",
+    "name": "Workstation \u2014 r.oconnor",
+    "criticality": "tier3",
+    "owner": "Sales",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:Sales"
+    ]
+  },
+  {
+    "id": "SAL-ADUBOIS.corp.local",
+    "name": "Workstation \u2014 a.dubois",
+    "criticality": "tier3",
+    "owner": "Sales",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:Sales"
+    ]
+  },
+  {
+    "id": "ENG-TYAMAMOTO.corp.local",
+    "name": "Workstation \u2014 t.yamamoto",
+    "criticality": "tier3",
+    "owner": "Engineering",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:Engineering"
+    ]
+  },
+  {
+    "id": "SEC-LMUELLER.corp.local",
+    "name": "Workstation \u2014 l.mueller",
+    "criticality": "tier2",
+    "owner": "Security",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:Security"
+    ]
+  },
+  {
+    "id": "FIN-DKIM.corp.local",
+    "name": "Workstation \u2014 d.kim",
+    "criticality": "tier3",
+    "owner": "Finance",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:Finance"
+    ]
+  },
+  {
+    "id": "IT-CSILVA.corp.local",
+    "name": "Workstation \u2014 c.silva",
+    "criticality": "tier3",
+    "owner": "IT",
+    "environment": "production",
+    "tags": [
+      "asset_type:workstation",
+      "department:IT"
+    ]
+  }
+]
